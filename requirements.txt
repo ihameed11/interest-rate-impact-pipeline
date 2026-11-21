@@ -3,3 +3,11 @@
 requests>=2.31          # downloading files and calling web APIs
 azure-storage-blob>=12.19   # uploading to / reading from Azure Blob Storage
 python-dotenv>=1.0      # reading settings from the .env file
+
+# Follow-up analysis (Phase 6)
+pandas>=2.2             # tables in Python
+sqlalchemy>=2.0         # connecting to PostgreSQL
+psycopg[binary]>=3.2    # PostgreSQL driver
+matplotlib>=3.9         # charts
+statsmodels>=0.14       # regression (difference-in-differences)
+scipy>=1.14             # statistical tests
