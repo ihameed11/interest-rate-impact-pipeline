@@ -11,3 +11,6 @@ psycopg[binary]>=3.2    # PostgreSQL driver
 matplotlib>=3.9         # charts
 statsmodels>=0.14       # regression (difference-in-differences)
 scipy>=1.14             # statistical tests
+
+# Notebook for exploring the follow-up analysis
+notebook>=7.0           # Jupyter Notebook (open notebooks/followup_analysis.ipynb)
