@@ -45,6 +45,20 @@ def engine():
     return create_engine(f"postgresql+psycopg://{user}:{pwd}@{host}:5432/{db}")
 
 
+# Ratios with a tiny denominator explode (e.g. interest paid on almost no debt gives a
+# "cost of debt" of 900%). Values outside these economically plausible ranges are
+# treated as data errors and dropped before testing; the rest are then winsorized.
+PLAUSIBLE = {
+    "cost_of_debt": (0.0, 0.25),        # 0% to 25% interest per year
+    "interest_coverage": (-20.0, 100.0),  # operating income / interest expense
+}
+
+
+def plausible(d, col):
+    lo, hi = PLAUSIBLE.get(col, (None, None))
+    return d if lo is None else d[d[col].between(lo, hi)]
+
+
 def winsorize(s, lower=0.01, upper=0.99):
     """Cap extreme values at the 1st and 99th percentile (standard in finance research)."""
     lo, hi = s.quantile([lower, upper])
@@ -92,7 +106,7 @@ def rq1_did(panel):
     df["post"] = (df.rate_period == "high").astype(int)
 
     for outcome in ["cost_of_debt", "interest_coverage"]:
-        d = df.dropna(subset=[outcome]).copy()
+        d = plausible(df.dropna(subset=[outcome]), outcome).copy()
         d["y"] = winsorize(d[outcome])
         if outcome == "cost_of_debt":
             d["y"] *= 100  # in percentage points
@@ -107,7 +121,9 @@ def rq1_did(panel):
 
 def paired_change(panel, col, label, scale=100):
     """Each company's average in the low-rate vs high-rate years, then a Wilcoxon test."""
-    d = (panel[panel.rate_period.isin(["low", "high"])]
+    d = panel.dropna(subset=[col]).copy()
+    d[col] = winsorize(d[col])
+    d = (d[d.rate_period.isin(["low", "high"])]
          .groupby(["cik", "rate_period"])[col].mean().unstack().dropna())
     change = (d["high"] - d["low"]) * scale
     stat, p = stats.wilcoxon(change)
